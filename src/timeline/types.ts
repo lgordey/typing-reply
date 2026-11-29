@@ -2,7 +2,7 @@ import type { Lang } from '../i18n';
 import type { KeyboardState, Press } from '../keyboard/sim';
 import type { KeyId } from '../keyboard/layout';
 
-export type Mode = 'normal' | 'grandpa' | 'typos' | 'manicure' | 'breaks';
+export type Mode = 'normal' | 'grandpa' | 'typos' | 'manicure' | 'breaks' | 'drafts';
 
 /** A pause where the right hand leaves the phone: a sip of coffee or a smoke. */
 export interface Break {

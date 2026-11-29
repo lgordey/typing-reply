@@ -70,9 +70,25 @@ function applyLang(next: Lang) {
   for (const el of document.querySelectorAll<HTMLElement>('[data-i18n-aria]')) {
     el.setAttribute('aria-label', ui[el.dataset.i18nAria as UiKey]);
   }
+  renderPresets();
   const code = document.getElementById('lang-code');
   if (code) code.textContent = lang.toUpperCase();
   setCommonProps({ lang });
+}
+
+/** One-tap preset chips: “second thoughts” mode with a fixed final reply, no typing needed. */
+function renderPresets() {
+  const box = document.getElementById('presets');
+  if (!box) return;
+  box.replaceChildren(
+    ...ui.presets.split('|').map((reply) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = reply;
+      btn.addEventListener('click', () => void makeReply(reply, 'drafts', 'preset'));
+      return btn;
+    }),
+  );
 }
 applyLang(lang);
 
@@ -141,9 +157,14 @@ function updateLimit() {
   counterEl.textContent = `${g.length}/${limit}`;
   counterEl.classList.toggle('over', overLimit);
   limitHintEl.hidden = !overLimit;
-  const tooLong = modeEl.value === 'breaks' ? ui.breaksTooLong : ui.grandpaTooLong;
+  const mode = modeEl.value as Mode;
+  const tooLong = mode === 'breaks' ? ui.breaksTooLong : mode === 'drafts' ? ui.draftsTooLong : ui.grandpaTooLong;
   limitHintEl.textContent = overLimit ? tooLong.replace('{n}', String(limit)) : '';
   renderBtn.disabled = rendering || overLimit;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#presets button')) b.disabled = rendering;
+  // Second thoughts: the reply is optional (empty → a curt “ok”), so the placeholder explains the mode.
+  textEl.required = mode !== 'drafts';
+  textEl.placeholder = mode === 'drafts' ? ui.draftsPlaceholder : ui.textPlaceholder;
 }
 textEl.addEventListener('input', updateLimit);
 textEl.addEventListener('focus', prefetchVideo, { once: true });
@@ -152,6 +173,33 @@ modeEl.addEventListener('change', () => {
   updateLimit();
 });
 updateLimit();
+
+// ——— Tabs: your own text | ready-made replies ———
+const tabs = [
+  { tab: $<HTMLButtonElement>('tab-write'), panel: form as HTMLElement },
+  { tab: $<HTMLButtonElement>('tab-presets'), panel: $<HTMLElement>('presets-panel') },
+];
+function selectTab(i: number) {
+  tabs.forEach(({ tab, panel }, j) => {
+    const on = i === j;
+    tab.setAttribute('aria-selected', String(on));
+    tab.tabIndex = on ? 0 : -1;
+    panel.hidden = !on;
+  });
+}
+tabs.forEach(({ tab }, i) => {
+  tab.addEventListener('click', () => {
+    selectTab(i);
+    if (i === 1) prefetchVideo(); // a preset tap is coming
+  });
+  // Arrow keys move between tabs, as in the WAI-ARIA tabs pattern.
+  tab.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const next = (i + 1) % tabs.length;
+    selectTab(next);
+    tabs[next]!.tab.focus();
+  });
+});
 
 // ——— Result sheet: rendering (progress + Cancel) → ready (video + Send) | error ———
 
@@ -232,21 +280,25 @@ langEl.addEventListener('change', () => {
   track('lang_change', { result: prev });
 });
 
-form.addEventListener('submit', async (e) => {
+form.addEventListener('submit', (e) => {
   e.preventDefault();
   const text = textEl.value.trim();
-  if (!text || overLimit || rendering) return;
+  if ((!text && modeEl.value !== 'drafts') || overLimit) return;
+  void makeReply(text, modeEl.value as Mode);
+});
 
+/** Renders a video into the sheet. `source` = 'preset' marks one-tap preset chips in analytics. */
+async function makeReply(text: string, mode: Mode, source?: 'preset') {
+  if (rendering) return;
   rendering = true;
   renderBtn.disabled = true;
   const controller = new AbortController();
   abort = controller;
   openSheet({ kind: 'rendering', progress: 0 });
 
-  const mode = modeEl.value as Mode;
   const chars = splitGraphemes(text).length;
   const started = performance.now();
-  track('render_start', { mode, chars });
+  track('render_start', { mode, chars, result: source });
 
   try {
     const { makeVideo } = await loadVideoModule();
@@ -261,6 +313,7 @@ form.addEventListener('submit', async (e) => {
       ms: Math.round(performance.now() - started),
       sec: Math.round(duration),
       kb: Math.round(blob.size / 1024),
+      result: source,
     });
     if (sheet.open) {
       sheetState = { kind: 'ready' };
@@ -284,7 +337,7 @@ form.addEventListener('submit', async (e) => {
     rendering = false;
     updateLimit();
   }
-});
+}
 
 // Separate button: share must be called from a user gesture.
 shareBtn.addEventListener('click', async () => {

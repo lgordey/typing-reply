@@ -135,6 +135,25 @@ textarea { resize: vertical; }
 button { background: var(--accent); color: #fff; border: none; font-weight: 600; padding: 14px; cursor: pointer; }
 button:disabled { opacity: 0.5; cursor: default; }
 
+/* ——— Tabs: your own text | ready-made replies (segmented control) ——— */
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg); }
+.tabs button {
+  padding: 9px 8px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.tabs button[aria-selected='true'] { background: var(--card); color: var(--fg); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+
+/* ——— Ready-made replies: “second thoughts” with a fixed final reply, one tap ——— */
+.presets { display: grid; gap: 12px; }
+.presets-lead { margin: 0; font-size: 0.95rem; color: var(--muted); line-height: 1.45; }
+.presets-lead b { color: var(--fg); font-weight: 600; font-size: 1.05rem; }
+.presets-note { margin: 0; font-size: 0.85rem; color: var(--muted); text-align: center; }
+.chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.chips button { padding: 18px 8px; border-radius: 16px; font-size: 1.15rem; }
+
 /* ——— Result sheet ——— */
 html.modal-open { overflow: hidden; }
 dialog#sheet {

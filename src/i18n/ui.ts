@@ -21,6 +21,15 @@ export const UI_STRINGS = {
     modeTypos: 'With typos',
     modeManicure: 'With a manicure 💅',
     modeBreaks: 'With coffee & smoke breaks ☕',
+    modeDrafts: 'With second thoughts 🙃',
+    tabWrite: 'Your text',
+    tabPresets: 'Ready-made',
+    presetsLead: 'It types and erases a couple of angry drafts, then sends just:',
+    presetsNote: 'One tap, and the video is ready.',
+    presets: 'ok|👍|fine',
+    draftsPlaceholder: 'First it types and erases a couple of angry drafts, then sends this. Leave empty for a curt “ok”.',
+    draftsTooLong:
+      'After all those drafts, only a short reply fits: up to {n} characters. Shorten the text or pick another style.',
     grandpaTooLong:
       'Grandpa is getting on a bit — he can’t poke out more than {n} characters with one finger. Shorten the text or pick another style.',
     breaksTooLong:
@@ -70,6 +79,15 @@ export const UI_STRINGS = {
     modeTypos: 'С опечатками',
     modeManicure: 'С маникюром 💅',
     modeBreaks: 'С перекурами ☕',
+    modeDrafts: 'Со стадиями принятия 🙃',
+    tabWrite: 'Свой текст',
+    tabPresets: 'Готовые ответы',
+    presetsLead: 'Напишет и сотрёт пару гневных черновиков, а отправит только:',
+    presetsNote: 'Одно нажатие — и видео готово.',
+    presets: 'ок|👍|ладно',
+    draftsPlaceholder: 'Сначала напишет и сотрёт пару гневных черновиков, потом отправит это. Оставь пустым — отправит сухое «ок».',
+    draftsTooLong:
+      'После всех черновиков влезает только короткий ответ: до {n} символов. Сократи текст или выбери другой режим.',
     grandpaTooLong:
       'Дедушка старенький — больше {n} символов одним пальцем не осилит. Сократи текст или выбери другой режим.',
     breaksTooLong:
@@ -119,6 +137,15 @@ export const UI_STRINGS = {
     modeTypos: 'Con errores',
     modeManicure: 'Con manicura 💅',
     modeBreaks: 'Con pausas para café y cigarro ☕',
+    modeDrafts: 'Pensándolo mejor 🙃',
+    tabWrite: 'Tu texto',
+    tabPresets: 'Respuestas listas',
+    presetsLead: 'Escribe y borra un par de borradores furiosos, y al final envía solo:',
+    presetsNote: 'Un toque y el video está listo.',
+    presets: 'vale|👍|bueno',
+    draftsPlaceholder: 'Primero escribe y borra un par de borradores furiosos, luego envía esto. Déjalo vacío para un seco «vale».',
+    draftsTooLong:
+      'Después de tantos borradores solo cabe una respuesta corta: hasta {n} caracteres. Acorta el texto o elige otro estilo.',
     grandpaTooLong:
       'El abuelo ya no está para estos trotes: con un dedo no pasa de {n} caracteres. Acorta el texto o elige otro estilo.',
     breaksTooLong:
@@ -172,6 +199,15 @@ export const UI_STRINGS = {
       'Avec des fautes de frappe',
     modeManicure: 'Avec une manucure 💅',
     modeBreaks: 'Avec pauses café-clope ☕',
+    modeDrafts: 'Après réflexion 🙃',
+    tabWrite: 'Ton texte',
+    tabPresets: 'Réponses prêtes',
+    presetsLead: 'Il tape et efface quelques brouillons rageurs, puis envoie juste\u00A0:',
+    presetsNote: 'Un clic, et la vidéo est prête.',
+    presets: 'ok|👍|bon',
+    draftsPlaceholder: 'D’abord il tape et efface quelques brouillons rageurs, puis il envoie ça. Laisse vide pour un «\u202Fok\u202F» sec.',
+    draftsTooLong:
+      'Après tous ces brouillons, seule une réponse courte tient\u00A0: jusqu’à {n}\u00A0caractères. Raccourcis le texte ou choisis un autre style.',
     grandpaTooLong:
       'Papy n’est plus tout jeune\u00A0: avec un doigt, il ne peut pas taper plus de {n}\u00A0caractères. Raccourcis le texte ou choisis un autre style.',
     breaksTooLong:

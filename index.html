@@ -88,7 +88,11 @@
       </header>
 
       <section class="card">
-        <form id="form">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" id="tab-write" aria-selected="true" aria-controls="form" data-i18n="tabWrite">Your text</button>
+          <button type="button" role="tab" id="tab-presets" aria-selected="false" aria-controls="presets-panel" tabindex="-1" data-i18n="tabPresets">Ready-made</button>
+        </div>
+        <form id="form" role="tabpanel" aria-labelledby="tab-write">
           <label>
             <span class="label-row"><span data-i18n="textLabel">Your reply</span><span id="counter"></span></span>
             <textarea id="text" rows="4" required data-i18n-placeholder="textPlaceholder" placeholder="Type what you wanted to say…"></textarea>
@@ -101,11 +105,17 @@
               <option value="typos" data-i18n="modeTypos">With typos</option>
               <option value="manicure" data-i18n="modeManicure">With a manicure 💅</option>
               <option value="breaks" data-i18n="modeBreaks">With coffee &amp; smoke breaks ☕</option>
+              <option value="drafts" data-i18n="modeDrafts">With second thoughts 🙃</option>
             </select>
           </label>
           <p id="limit-hint" class="hint" hidden></p>
           <button id="render" type="submit" data-i18n="render">Make the video</button>
         </form>
+        <div id="presets-panel" class="presets" role="tabpanel" aria-labelledby="tab-presets" hidden>
+          <p class="presets-lead"><b data-i18n="modeDrafts">With second thoughts 🙃</b><br /><span data-i18n="presetsLead">It types and erases a couple of angry drafts, then sends just:</span></p>
+          <div id="presets" class="chips"></div>
+          <p class="presets-note" data-i18n="presetsNote">One tap, and the video is ready.</p>
+        </div>
       </section>
 
       <section id="about" class="card about">

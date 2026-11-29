@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { detectLang } from '../i18n';
 import { KeyboardSim } from '../keyboard/sim';
+import { DRAFTS } from './drafts';
 import { generateTimeline, MAX_CHARS, splitGraphemes, stateAt, TAIL, type Mode, type TimelineOptions } from '.';
 
 const gen = (o: Partial<TimelineOptions> & { text: string }) =>
@@ -33,7 +34,7 @@ describe('generateTimeline', () => {
   });
 
   it('events are sorted by time', () => {
-    for (const mode of ['normal', 'grandpa', 'typos', 'manicure', 'breaks'] as Mode[]) {
+    for (const mode of ['normal', 'grandpa', 'typos', 'manicure', 'breaks', 'drafts'] as Mode[]) {
       const tl = gen({ text: 'ну что, как дела? Всё ок 👍', mode, seed: 7, lang: 'ru' });
       for (let i = 1; i < tl.events.length; i++) {
         expect(tl.events[i]!.t).toBeGreaterThanOrEqual(tl.events[i - 1]!.t);
@@ -43,10 +44,31 @@ describe('generateTimeline', () => {
 
   it('always ends with exactly the input text — in every mode and for any seed', () => {
     const text = 'Привет! Call me at 5:30, ок? Ёлки 😅';
-    for (const mode of ['normal', 'grandpa', 'typos', 'manicure', 'breaks'] as Mode[]) {
+    for (const mode of ['normal', 'grandpa', 'typos', 'manicure', 'breaks', 'drafts'] as Mode[]) {
       for (let seed = 0; seed < 50; seed++) {
         expect(finalText({ text, mode, seed, lang: 'ru' })).toBe(clip(text, mode));
       }
+    }
+  });
+
+  it('drafts mode: types and erases two drafts, then the reply; empty reply becomes a curt “ok”', () => {
+    for (const lang of ['en', 'ru', 'es', 'fr'] as const) {
+      for (let seed = 0; seed < 20; seed++) {
+        const tl = gen({ text: 'буду в 8', mode: 'drafts', seed, lang });
+        const deletes = tl.events.filter((e) => e.type === 'press' && e.effect.kind === 'delete').length;
+        expect(deletes).toBeGreaterThan(40);
+        expect(stateAt(tl, tl.duration).graphemes.join('')).toBe('буду в 8');
+        expect(tl.duration).toBeLessThanOrEqual(60);
+        const empty = gen({ text: '  ', mode: 'drafts', seed, lang });
+        expect(stateAt(empty, empty.duration).graphemes.join('')).toBe(DRAFTS[lang].fallback);
+      }
+    }
+  });
+
+  it('drafts mode at the char limit fits into 60 s without speeding up', () => {
+    const text = clip('Ладно, понял тебя. Буду в восемь, возьму с собой документы и зарядку', 'drafts');
+    for (let seed = 0; seed < 30; seed++) {
+      expect(gen({ text, mode: 'drafts', seed, lang: 'ru', maxDuration: Infinity }).duration).toBeLessThan(60);
     }
   });
 
@@ -188,7 +210,7 @@ describe('languages', () => {
       ru: 'Ок, see you в 5:30 €',
     } as const;
     for (const [lang, text] of Object.entries(texts)) {
-      for (const mode of ['normal', 'grandpa', 'typos', 'manicure', 'breaks'] as Mode[]) {
+      for (const mode of ['normal', 'grandpa', 'typos', 'manicure', 'breaks', 'drafts'] as Mode[]) {
         for (let seed = 0; seed < 20; seed++) {
           expect(finalText({ text, mode, seed, lang: lang as keyof typeof texts })).toBe(clip(text, mode));
         }

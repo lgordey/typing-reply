@@ -1,6 +1,7 @@
 import { charKey, letterRows, pageChars } from '../keyboard/layout';
 import { KeyboardSim, type Press } from '../keyboard/sim';
 import { splitGraphemes } from './graphemes';
+import { DRAFTS } from './drafts';
 import { createRng, range } from './prng';
 import { MAX_CHARS } from './limits';
 import type { Break, Mode, Timeline, TimelineEvent, TimelineOptions } from './types';
@@ -41,6 +42,8 @@ const PROFILES: Record<Mode, Profile> = {
   manicure: { key: [0.12, 0.26], word: [0.08, 0.35], switch: [0.14, 0.3], typo: 0.05, hover: 0, eraseAll: 0 },
   // Types like normal, but keeps stepping away for coffee or a smoke (see planBreaks).
   breaks: { key: [0.09, 0.2], word: [0.05, 0.3], switch: [0.1, 0.25], typo: 0, hover: 0, eraseAll: 0 },
+  // Types and erases a couple of drafts first (see DRAFTS), then the actual reply.
+  drafts: { key: [0.09, 0.2], word: [0.05, 0.3], switch: [0.1, 0.25], typo: 0, hover: 0, eraseAll: 0 },
 };
 
 /** Break length, s: enough to leave, take a sip / a drag and come back. */
@@ -70,9 +73,17 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
   const rng = createRng(seed);
   const profile = PROFILES[mode];
   const events: TimelineEvent[] = [];
-  const graphemes = splitGraphemes(opts.text.replace(/\s+/g, ' ').trim()).slice(0, MAX_CHARS[mode]);
-  const sim = new KeyboardSim(KeyboardSim.langsFor(graphemes, lang));
   const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)]!;
+  const clean = (s: string) => splitGraphemes(s.replace(/\s+/g, ' ').trim());
+  let graphemes = clean(opts.text).slice(0, MAX_CHARS[mode]);
+  /** Drafts to type and erase before the reply (rng only in this mode: other modes stay as they were). */
+  const drafts: string[][] = [];
+  if (mode === 'drafts') {
+    const d = DRAFTS[lang];
+    drafts.push(clean(pick(d.anger)), clean(pick(d.bargaining)));
+    if (!graphemes.length) graphemes = clean(d.fallback);
+  }
+  const sim = new KeyboardSim(KeyboardSim.langsFor([...drafts.flat(), ...graphemes], lang));
 
   let t = LEAD_IN;
   const breaks: Break[] = [];
@@ -120,7 +131,7 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
   };
 
   /** Types the whole text; with typos if `withTypos` is set and the mode allows them. */
-  const typeText = (withTypos: boolean) => {
+  const typeText = (withTypos: boolean, graphemes: string[]) => {
     let noTyposUntil = withTypos ? -1 : Infinity;
     let i = 0;
     while (i < graphemes.length) {
@@ -143,17 +154,30 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
     }
   };
 
-  typeText(profile.typo > 0);
+  /** Hold backspace until `count` graphemes are gone: slow at first, then faster (key repeat). */
+  const holdBackspace = (count: number) => {
+    for (let i = 0; i < count; i++) {
+      events.push({ t, type: 'press', ...sim.backspace() });
+      t += Math.max(0.04, 0.14 - i * 0.02);
+    }
+  };
+
+  for (const draft of drafts) {
+    typeText(false, draft);
+    // Reread it, think better of it, wipe it.
+    t += range(rng, 1, 1.8);
+    holdBackspace(draft.length);
+    t += range(rng, 0.8, 1.5);
+  }
+
+  typeText(profile.typo > 0, graphemes);
 
   if (graphemes.length >= 8 && rng() < profile.eraseAll) {
     // “Nah, not like that”: hold backspace, erase everything, type it again.
     t += range(rng, 0.8, 1.6);
-    for (let i = 0; i < graphemes.length; i++) {
-      events.push({ t, type: 'press', ...sim.backspace() });
-      t += Math.max(0.04, 0.14 - i * 0.02);
-    }
+    holdBackspace(graphemes.length);
     t += range(rng, 0.5, 1);
-    typeText(false);
+    typeText(false, graphemes);
   }
 
   t += range(rng, 0.2, 0.5);
