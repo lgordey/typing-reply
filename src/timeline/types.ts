@@ -1,6 +1,7 @@
 import type { Lang } from '../i18n';
 import type { KeyboardState, Press } from '../keyboard/sim';
 import type { KeyId } from '../keyboard/layout';
+import type { PresetId } from './presets';
 
 export type Mode = 'normal' | 'grandpa' | 'typos' | 'manicure' | 'breaks' | 'drafts';
 
@@ -45,4 +46,6 @@ export interface TimelineOptions {
   voiceSeconds?: number;
   /** Maximum video length, s. */
   maxDuration?: number;
+  /** A ready-made reply: the script is fixed and `text` is ignored (see presets.ts). */
+  preset?: PresetId;
 }

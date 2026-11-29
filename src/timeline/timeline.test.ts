@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { detectLang } from '../i18n';
 import { KeyboardSim } from '../keyboard/sim';
 import { DRAFTS } from './drafts';
+import { PRESET_IDS, presetFinal } from './presets';
 import { generateTimeline, MAX_CHARS, splitGraphemes, stateAt, TAIL, type Mode, type TimelineOptions } from '.';
 
 const gen = (o: Partial<TimelineOptions> & { text: string }) =>
@@ -61,6 +62,28 @@ describe('generateTimeline', () => {
         expect(tl.duration).toBeLessThanOrEqual(60);
         const empty = gen({ text: '  ', mode: 'drafts', seed, lang });
         expect(stateAt(empty, empty.duration).graphemes.join('')).toBe(DRAFTS[lang].fallback);
+      }
+    }
+  });
+
+  it('ready-made presets: end with the expected reply (or nothing), fit into a minute, no layout switching', () => {
+    for (const preset of PRESET_IDS) {
+      for (const lang of ['en', 'ru', 'es', 'fr'] as const) {
+        for (let seed = 0; seed < 20; seed++) {
+          const tl = gen({ text: 'ignored', mode: 'drafts', preset, seed, lang, maxDuration: Infinity });
+          const s = stateAt(tl, tl.duration);
+          const final = presetFinal(preset, lang);
+          if (final === null) {
+            expect(s.sentAt).toBeNull();
+            expect(s.graphemes).toEqual([]);
+          } else {
+            expect(s.sentAt).not.toBeNull();
+            expect(s.graphemes.join('')).toBe(final);
+          }
+          expect(tl.duration).toBeGreaterThan(10);
+          expect(tl.duration).toBeLessThan(60);
+          expect(tl.events.some((e) => e.type === 'press' && e.key === 'globe')).toBe(false);
+        }
       }
     }
   });

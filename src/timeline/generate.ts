@@ -1,7 +1,7 @@
 import { charKey, letterRows, pageChars } from '../keyboard/layout';
 import { KeyboardSim, type Press } from '../keyboard/sim';
 import { splitGraphemes } from './graphemes';
-import { DRAFTS } from './drafts';
+import { presetScript, stagesScript, type Step } from './presets';
 import { createRng, range } from './prng';
 import { MAX_CHARS } from './limits';
 import type { Break, Mode, Timeline, TimelineEvent, TimelineOptions } from './types';
@@ -75,15 +75,18 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
   const events: TimelineEvent[] = [];
   const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)]!;
   const clean = (s: string) => splitGraphemes(s.replace(/\s+/g, ' ').trim());
-  let graphemes = clean(opts.text).slice(0, MAX_CHARS[mode]);
-  /** Drafts to type and erase before the reply (rng only in this mode: other modes stay as they were). */
-  const drafts: string[][] = [];
-  if (mode === 'drafts') {
-    const d = DRAFTS[lang];
-    drafts.push(clean(pick(d.anger)), clean(pick(d.bargaining)));
-    if (!graphemes.length) graphemes = clean(d.fallback);
-  }
-  const sim = new KeyboardSim(KeyboardSim.langsFor([...drafts.flat(), ...graphemes], lang));
+  const graphemes = clean(opts.text).slice(0, MAX_CHARS[mode]);
+  /**
+   * Scripted replies (rng only in these cases: other modes stay as they were): a ready-made preset,
+   * or “second thoughts” — drafts typed and erased before the user’s own reply.
+   */
+  const script: Step[] | null = opts.preset
+    ? presetScript(opts.preset, lang, pick)
+    : mode === 'drafts'
+      ? stagesScript(lang, pick, graphemes.join(''))
+      : null;
+  const scriptText = (script ?? []).flatMap((st) => (st.do === 'type' ? clean(st.text) : []));
+  const sim = new KeyboardSim(KeyboardSim.langsFor([...scriptText, ...graphemes], lang));
 
   let t = LEAD_IN;
   const breaks: Break[] = [];
@@ -162,26 +165,72 @@ export function generateTimeline(opts: TimelineOptions): Timeline {
     }
   };
 
-  for (const draft of drafts) {
-    typeText(false, draft);
-    // Reread it, think better of it, wipe it.
-    t += range(rng, 1, 1.8);
-    holdBackspace(draft.length);
-    t += range(rng, 0.8, 1.5);
+  const send = () => {
+    t += range(rng, 0.2, 0.5);
+    events.push({ t, type: 'send', kb: { ...sim.state } });
+  };
+
+  if (script) {
+    /** Graphemes currently in the field. */
+    let shown = 0;
+    for (const st of script) {
+      switch (st.do) {
+        case 'type': {
+          const g = clean(st.text);
+          typeText(false, g);
+          shown += g.length;
+          break;
+        }
+        case 'erase': {
+          // Deliberately, one key at a time.
+          const n = Math.min(clean(st.text).length, shown);
+          for (let i = 0; i < n; i++) {
+            events.push({ t, type: 'press', ...sim.backspace() });
+            t += range(rng, 0.12, 0.22);
+          }
+          shown -= n;
+          break;
+        }
+        case 'eraseAll':
+          holdBackspace(shown);
+          shown = 0;
+          break;
+        case 'think':
+          t += range(rng, ...st.s);
+          break;
+        case 'wander': {
+          // One thumb drifts from key to key on its half of the keyboard, never quite pressing,
+          // and now and then the other thumb takes over.
+          const end = t + st.s;
+          const halves = [0, 1].map((h) =>
+            letterRows(sim.state.lang).flatMap((row) => row.filter((_, i) => (i < row.length / 2 ? 0 : 1) === h)),
+          );
+          let side = rng() < 0.5 ? 0 : 1;
+          while (t < end) {
+            if (rng() < 0.2) side = 1 - side;
+            events.push({ t, type: 'hover', key: charKey(pick(halves[side]!)), kb: { ...sim.state } });
+            t += range(rng, 0.5, 0.9);
+          }
+          break;
+        }
+        case 'send':
+          send();
+          break;
+      }
+    }
+  } else {
+    typeText(profile.typo > 0, graphemes);
+
+    if (graphemes.length >= 8 && rng() < profile.eraseAll) {
+      // “Nah, not like that”: hold backspace, erase everything, type it again.
+      t += range(rng, 0.8, 1.6);
+      holdBackspace(graphemes.length);
+      t += range(rng, 0.5, 1);
+      typeText(false, graphemes);
+    }
+
+    send();
   }
-
-  typeText(profile.typo > 0, graphemes);
-
-  if (graphemes.length >= 8 && rng() < profile.eraseAll) {
-    // “Nah, not like that”: hold backspace, erase everything, type it again.
-    t += range(rng, 0.8, 1.6);
-    holdBackspace(graphemes.length);
-    t += range(rng, 0.5, 1);
-    typeText(false, graphemes);
-  }
-
-  t += range(rng, 0.2, 0.5);
-  events.push({ t, type: 'send', kb: { ...sim.state } });
 
   // Fit the length: no shorter than the voice message, no longer than the cap. The tail is not stretched.
   const voiceSeconds = opts.voiceSeconds ?? Math.round(range(rng, 20, 95));

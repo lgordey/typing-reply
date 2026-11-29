@@ -8,6 +8,7 @@ import { canShareFile, shareOrDownload } from './share/share';
 import { splitGraphemes } from './timeline/graphemes';
 import { MAX_CHARS, MAX_CHARS_ANY } from './timeline/limits';
 import type { Mode } from './timeline/types';
+import type { PresetId } from './timeline/presets';
 
 /**
  * The video module (renderer + Mediabunny + fonts) loads separately: the page opens instantly
@@ -76,19 +77,61 @@ function applyLang(next: Lang) {
   setCommonProps({ lang });
 }
 
-/** One-tap preset chips: “second thoughts” mode with a fixed final reply, no typing needed. */
+/** Ready-made replies: one tap renders a scripted scenario, no typing needed. */
+const PRESET_CARDS: { id: PresetId; title: UiKey; hint: UiKey }[] = [
+  { id: 'stages', title: 'presetStages', hint: 'presetStagesHint' },
+  { id: 'lastWord', title: 'presetLastWord', hint: 'presetLastWordHint' },
+  { id: 'hesitate', title: 'presetHesitate', hint: 'presetHesitateHint' },
+  { id: 'never', title: 'presetNever', hint: 'presetNeverHint' },
+];
+let stopPreviews: (() => void) | null = null;
+
 function renderPresets() {
   const box = document.getElementById('presets');
   if (!box) return;
   box.replaceChildren(
-    ...ui.presets.split('|').map((reply) => {
+    ...PRESET_CARDS.map(({ id, title, hint }) => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.textContent = reply;
-      btn.addEventListener('click', () => void makeReply(reply, 'drafts', 'preset'));
+      btn.className = 'preset';
+      btn.dataset.preset = id;
+      const canvas = document.createElement('canvas');
+      canvas.setAttribute('aria-hidden', 'true');
+      const b = document.createElement('b');
+      b.textContent = ui[title];
+      const small = document.createElement('small');
+      small.textContent = ui[hint];
+      btn.append(canvas, b, small);
+      btn.addEventListener('click', () => void makeReply('', 'drafts', id));
       return btn;
     }),
   );
+  // New canvases (e.g. after a language switch): restart the previews if they're on screen.
+  if (stopPreviews) startPresetPreviews();
+}
+
+/** Sped-up live previews, only while the Ready-made tab is open (they're the real renderer). */
+function startPresetPreviews() {
+  stopPreviews?.();
+  let stop: (() => void) | null = null;
+  let cancelled = false;
+  stopPreviews = () => {
+    cancelled = true;
+    stop?.();
+  };
+  const items = [...document.querySelectorAll<HTMLButtonElement>('#presets .preset')].map((btn) => ({
+    canvas: btn.querySelector('canvas')!,
+    preset: btn.dataset.preset as PresetId,
+  }));
+  void import('./preview')
+    .then((m) => {
+      if (!cancelled) stop = m.startPreviews(items, lang);
+    })
+    .catch(() => {}); // previews are a nice-to-have
+}
+function stopPresetPreviews() {
+  stopPreviews?.();
+  stopPreviews = null;
 }
 applyLang(lang);
 
@@ -161,7 +204,7 @@ function updateLimit() {
   const tooLong = mode === 'breaks' ? ui.breaksTooLong : mode === 'drafts' ? ui.draftsTooLong : ui.grandpaTooLong;
   limitHintEl.textContent = overLimit ? tooLong.replace('{n}', String(limit)) : '';
   renderBtn.disabled = rendering || overLimit;
-  for (const b of document.querySelectorAll<HTMLButtonElement>('#presets button')) b.disabled = rendering;
+  for (const b of document.querySelectorAll<HTMLButtonElement>('#presets .preset')) b.disabled = rendering;
   // Second thoughts: the reply is optional (empty → a curt “ok”), so the placeholder explains the mode.
   textEl.required = mode !== 'drafts';
   textEl.placeholder = mode === 'drafts' ? ui.draftsPlaceholder : ui.textPlaceholder;
@@ -186,6 +229,8 @@ function selectTab(i: number) {
     tab.tabIndex = on ? 0 : -1;
     panel.hidden = !on;
   });
+  if (i === 1) startPresetPreviews();
+  else stopPresetPreviews();
 }
 tabs.forEach(({ tab }, i) => {
   tab.addEventListener('click', () => {
@@ -287,8 +332,8 @@ form.addEventListener('submit', (e) => {
   void makeReply(text, modeEl.value as Mode);
 });
 
-/** Renders a video into the sheet. `source` = 'preset' marks one-tap preset chips in analytics. */
-async function makeReply(text: string, mode: Mode, source?: 'preset') {
+/** Renders a video into the sheet: from the user’s text, or a ready-made preset (then `text` is ignored). */
+async function makeReply(text: string, mode: Mode, preset?: PresetId) {
   if (rendering) return;
   rendering = true;
   renderBtn.disabled = true;
@@ -298,11 +343,11 @@ async function makeReply(text: string, mode: Mode, source?: 'preset') {
 
   const chars = splitGraphemes(text).length;
   const started = performance.now();
-  track('render_start', { mode, chars, result: source });
+  track('render_start', { mode, chars, result: preset && `preset:${preset}` });
 
   try {
     const { makeVideo } = await loadVideoModule();
-    const { blob, duration } = await makeVideo(text, lang, mode, setProgress, controller.signal);
+    const { blob, duration } = await makeVideo(text, lang, mode, setProgress, controller.signal, preset);
 
     if (current) URL.revokeObjectURL(current.url);
     current = { blob, url: URL.createObjectURL(blob), mode };
@@ -313,7 +358,7 @@ async function makeReply(text: string, mode: Mode, source?: 'preset') {
       ms: Math.round(performance.now() - started),
       sec: Math.round(duration),
       kb: Math.round(blob.size / 1024),
-      result: source,
+      result: preset && `preset:${preset}`,
     });
     if (sheet.open) {
       sheetState = { kind: 'ready' };

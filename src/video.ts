@@ -1,7 +1,7 @@
 import { encodeMp4 } from './encode/encode';
 import { loadFonts } from './fonts';
 import type { Lang } from './i18n';
-import { generateTimeline, type Mode } from './timeline';
+import { generateTimeline, type Mode, type PresetId } from './timeline';
 
 /**
  * Everything heavy for the video (timeline, renderer, Mediabunny) lives in this module.
@@ -16,8 +16,9 @@ export async function makeVideo(
   mode: Mode,
   onProgress: (fraction: number) => void,
   signal?: AbortSignal,
+  preset?: PresetId,
 ): Promise<{ blob: Blob; duration: number }> {
-  const timeline = generateTimeline({ text, lang, mode, seed: (Math.random() * 2 ** 32) >>> 0 });
+  const timeline = generateTimeline({ text, lang, mode, preset, seed: (Math.random() * 2 ** 32) >>> 0 });
   await loadFonts();
   const blob = await encodeMp4(timeline, { ...VIDEO, watermark: WATERMARK, onProgress, signal });
   return { blob, duration: timeline.duration };

@@ -153,17 +153,19 @@ export function renderFrame(ctx: Ctx2D, tl: Timeline, t: number, opts: RenderOpt
   drawExhale(ctx, tl, t, (H - oy) / S);
   ctx.restore();
 
-  // Watermark
-  const wmSize = Math.round(W * 0.03);
-  ctx.font = `600 ${wmSize}px ${font}`;
-  ctx.textBaseline = 'middle';
-  const wmW = ctx.measureText(opts.watermark).width;
-  const pad = wmSize * 0.6;
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
-  rr(ctx, W * 0.025, W * 0.025, wmW + pad * 2, wmSize * 1.8, wmSize * 0.9);
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  ctx.fillText(opts.watermark, W * 0.025 + pad, W * 0.025 + wmSize * 0.9);
-  ctx.textBaseline = 'alphabetic';
+  // Watermark (none in the small on-page previews)
+  if (opts.watermark) {
+    const wmSize = Math.round(W * 0.03);
+    ctx.font = `600 ${wmSize}px ${font}`;
+    ctx.textBaseline = 'middle';
+    const wmW = ctx.measureText(opts.watermark).width;
+    const pad = wmSize * 0.6;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    rr(ctx, W * 0.025, W * 0.025, wmW + pad * 2, wmSize * 1.8, wmSize * 0.9);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillText(opts.watermark, W * 0.025 + pad, W * 0.025 + wmSize * 0.9);
+    ctx.textBaseline = 'alphabetic';
+  }
 
   drawEndCard(ctx, tl, t, opts, strings.cta, font);
 }
