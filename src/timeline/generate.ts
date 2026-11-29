@@ -1,7 +1,7 @@
 import { charKey, letterRows, pageChars } from '../keyboard/layout';
 import { KeyboardSim, type Press } from '../keyboard/sim';
 import { splitGraphemes } from './graphemes';
-import { presetScript, stagesScript, type Step } from './presets';
+import { presetScript, stagesScript, stylePreset, type ScriptPresetId, type Step } from './presets';
 import { createRng, range } from './prng';
 import { MAX_CHARS } from './limits';
 import type { Break, Mode, Timeline, TimelineEvent, TimelineOptions } from './types';
@@ -69,19 +69,23 @@ function planBreaks(graphemes: string[]): number[] {
 const WORD_BREAK = /[\s.,!?;:—-]/;
 
 export function generateTimeline(opts: TimelineOptions): Timeline {
-  const { mode, seed, lang, maxDuration = DEFAULT_MAX_DURATION } = opts;
+  const { seed, lang, maxDuration = DEFAULT_MAX_DURATION } = opts;
+  // A style preset is just a fixed text in a given mode (with a tweaked typo rate).
+  const style = opts.preset && stylePreset(opts.preset);
+  const mode = style ? style.mode : opts.mode;
+  const text = style ? style.text[lang] : opts.text;
   const rng = createRng(seed);
-  const profile = PROFILES[mode];
+  const profile = style?.typo !== undefined ? { ...PROFILES[mode], typo: style.typo } : PROFILES[mode];
   const events: TimelineEvent[] = [];
   const pick = <T>(arr: readonly T[]): T => arr[Math.floor(rng() * arr.length)]!;
   const clean = (s: string) => splitGraphemes(s.replace(/\s+/g, ' ').trim());
-  const graphemes = clean(opts.text).slice(0, MAX_CHARS[mode]);
+  const graphemes = clean(text).slice(0, MAX_CHARS[mode]);
   /**
    * Scripted replies (rng only in these cases: other modes stay as they were): a ready-made preset,
    * or “second thoughts” — drafts typed and erased before the user’s own reply.
    */
-  const script: Step[] | null = opts.preset
-    ? presetScript(opts.preset, lang, pick)
+  const script: Step[] | null = opts.preset && !style
+    ? presetScript(opts.preset as ScriptPresetId, lang, pick)
     : mode === 'drafts'
       ? stagesScript(lang, pick, graphemes.join(''))
       : null;

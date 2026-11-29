@@ -1,5 +1,6 @@
 import type { Lang } from '../i18n';
 import { DRAFTS } from './drafts';
+import type { Mode } from './types';
 
 /**
  * A scripted reply: what the hands do step by step. Used by the “second thoughts” mode
@@ -19,9 +20,45 @@ export type Step =
   | { do: 'wander'; s: number }
   | { do: 'send' };
 
-export const PRESET_IDS = ['stages', 'lastWord', 'hesitate', 'never'] as const;
-export type PresetId = (typeof PRESET_IDS)[number];
+const SCRIPT_PRESETS = ['stages', 'lastWord', 'hesitate', 'never'] as const;
+export type ScriptPresetId = (typeof SCRIPT_PRESETS)[number];
+
+/**
+ * Ready-made replies built on a typing style instead of a script: a fixed text in that mode.
+ * `typo` overrides the mode’s typo rate so the joke reliably shows up (a nail catching a key).
+ */
+export const STYLE_PRESETS = {
+  grandpa: {
+    mode: 'grandpa',
+    text: { en: 'Ok, got it', ru: 'Ок, понял', es: 'Vale, entendido', fr: "Ok, j'ai compris" },
+  },
+  breaks: {
+    mode: 'breaks',
+    text: {
+      en: "Hold on, I'll reply in a minute",
+      ru: 'Щас, отвечу через минутку',
+      es: 'Espera, te contesto en un minuto',
+      fr: 'Attends, je te réponds dans une minute',
+    },
+  },
+  manicure: {
+    mode: 'manicure',
+    typo: 0.15,
+    text: {
+      en: 'Hold on, my nails are drying 💅',
+      ru: 'Сейчас, только лак высохнет 💅',
+      es: 'Espera, que se me seca el esmalte 💅',
+      fr: 'Attends, mon vernis sèche 💅',
+    },
+  },
+} satisfies Record<string, { mode: Mode; text: Record<Lang, string>; typo?: number }>;
+type StylePresetId = keyof typeof STYLE_PRESETS;
+
+export type PresetId = ScriptPresetId | StylePresetId;
+export const PRESET_IDS: readonly PresetId[] = [...SCRIPT_PRESETS, ...(Object.keys(STYLE_PRESETS) as StylePresetId[])];
 export const isPresetId = (x: unknown): x is PresetId => PRESET_IDS.includes(x as PresetId);
+export const stylePreset = (id: PresetId): { mode: Mode; text: Record<Lang, string>; typo?: number } | undefined =>
+  (STYLE_PRESETS as Record<string, { mode: Mode; text: Record<Lang, string>; typo?: number }>)[id];
 
 type Pick = <T>(arr: readonly T[]) => T;
 
@@ -62,7 +99,7 @@ const NEVER: Record<Lang, string[]> = {
   fr: ["Écoute, j'ai écouté ton vocal, et voilà ce que j'en pense :", 'Bref,', 'Bon'],
 };
 
-export function presetScript(id: PresetId, lang: Lang, pick: Pick): Step[] {
+export function presetScript(id: ScriptPresetId, lang: Lang, pick: Pick): Step[] {
   switch (id) {
     case 'stages':
       return stagesScript(lang, pick, '');
@@ -106,7 +143,9 @@ export function presetScript(id: PresetId, lang: Lang, pick: Pick): Step[] {
 
 /** What ends up sent (null = nothing), for tests. */
 export function presetFinal(id: PresetId, lang: Lang): string | null {
-  switch (id) {
+  const style = stylePreset(id);
+  if (style) return style.text[lang];
+  switch (id as ScriptPresetId) {
     case 'stages':
       return DRAFTS[lang].fallback;
     case 'lastWord':

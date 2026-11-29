@@ -103,23 +103,27 @@
             <span class="label-row"><span data-i18n="textLabel">Your reply</span><span id="counter"></span></span>
             <textarea id="text" rows="4" required data-i18n-placeholder="textPlaceholder" placeholder="Type what you wanted to say…"></textarea>
           </label>
-          <label>
-            <span data-i18n="modeLabel">Typing style</span>
-            <select id="mode">
-              <option value="normal" data-i18n="modeNormal">Normal</option>
-              <option value="grandpa" data-i18n="modeGrandpa">Grandpa, one finger</option>
-              <option value="typos" data-i18n="modeTypos">With typos</option>
-              <option value="manicure" data-i18n="modeManicure">With a manicure 💅</option>
-              <option value="breaks" data-i18n="modeBreaks">With coffee &amp; smoke breaks ☕</option>
-              <option value="drafts" data-i18n="modeDrafts">With second thoughts 🙃</option>
-            </select>
-          </label>
+          <div class="style-row">
+            <label>
+              <span data-i18n="modeLabel">Typing style</span>
+              <select id="mode">
+                <option value="normal" data-i18n="modeNormal">Normal</option>
+                <option value="grandpa" data-i18n="modeGrandpa">Grandpa, one finger</option>
+                <option value="typos" data-i18n="modeTypos">With typos</option>
+                <option value="manicure" data-i18n="modeManicure">With a manicure 💅</option>
+                <option value="breaks" data-i18n="modeBreaks">With coffee &amp; smoke breaks ☕</option>
+                <option value="drafts" data-i18n="modeDrafts">With second thoughts 🙃</option>
+              </select>
+              <small class="style-note" data-i18n="styleNote">Preview, sped up</small>
+            </label>
+            <canvas id="style-preview" class="style-preview" aria-hidden="true"></canvas>
+          </div>
           <p id="limit-hint" class="hint" hidden></p>
           <button id="render" type="submit" data-i18n="render">Make the video</button>
         </form>
         <div id="presets-panel" class="presets" role="tabpanel" aria-labelledby="tab-presets" hidden>
           <p class="presets-lead" data-i18n="presetsLead">Tap a scenario and the video is ready. Previews are sped up.</p>
-          <div id="presets" class="preset-grid"></div>
+          <div id="presets" class="preset-groups"></div>
         </div>
       </section>
 

@@ -10,6 +10,7 @@ import { splitGraphemes } from './timeline/graphemes';
 import { MAX_CHARS, MAX_CHARS_ANY } from './timeline/limits';
 import type { Mode } from './timeline/types';
 import type { PresetId } from './timeline/presets';
+import type { Previews, PreviewSpec } from './preview';
 
 /**
  * The video module (renderer + Mediabunny + fonts) loads separately: the page opens instantly
@@ -78,67 +79,119 @@ function applyLang(next: Lang) {
   setCommonProps({ lang });
 }
 
-/** Ready-made replies: one tap renders a scripted scenario, no typing needed. */
-const PRESET_CARDS: { id: PresetId; title: UiKey; hint: UiKey }[] = [
-  { id: 'stages', title: 'presetStages', hint: 'presetStagesHint' },
-  { id: 'lastWord', title: 'presetLastWord', hint: 'presetLastWordHint' },
-  { id: 'hesitate', title: 'presetHesitate', hint: 'presetHesitateHint' },
-  { id: 'never', title: 'presetNever', hint: 'presetNeverHint' },
+/**
+ * A set of live sped-up previews (the real renderer) that runs only while its tab is open.
+ * The preview module is loaded on first use.
+ */
+function previewGroup(items: () => { canvas: HTMLCanvasElement; spec: PreviewSpec }[]) {
+  let ctl: Previews | null = null;
+  let running = false;
+  /** Bumped on every start/stop so a late module load doesn't start a stale set. */
+  let gen = 0;
+  const stop = () => {
+    gen++;
+    running = false;
+    ctl?.stop();
+    ctl = null;
+  };
+  const start = () => {
+    stop();
+    running = true;
+    const my = gen;
+    void import('./preview')
+      .then((m) => {
+        if (my === gen) ctl = m.startPreviews(items(), lang);
+      })
+      .catch(() => {}); // previews are a nice-to-have
+  };
+  return {
+    start,
+    stop,
+    /** After the canvases or the language changed. */
+    restart: () => running && start(),
+    update: (canvas: HTMLCanvasElement, spec: PreviewSpec) => ctl?.update(canvas, spec),
+  };
+}
+
+/**
+ * Ready-made replies: one tap renders a scenario, no typing needed. `mode` is for analytics only.
+ * Two groups of two, each card visibly different even as a tiny sped-up preview. More scenarios live in
+ * presets.ts (lastWord, hesitate, grandpa) — swap them in here if the stats say so.
+ */
+const PRESET_GROUPS: { title: UiKey; cards: { id: PresetId; mode: Mode; title: UiKey; hint: UiKey }[] }[] = [
+  {
+    title: 'presetGroupErase',
+    cards: [
+      { id: 'stages', mode: 'drafts', title: 'presetStages', hint: 'presetStagesHint' },
+      { id: 'never', mode: 'drafts', title: 'presetNever', hint: 'presetNeverHint' },
+    ],
+  },
+  {
+    title: 'presetGroupSlow',
+    cards: [
+      { id: 'manicure', mode: 'manicure', title: 'presetManicure', hint: 'presetManicureHint' },
+      { id: 'breaks', mode: 'breaks', title: 'presetBreaks', hint: 'presetBreaksHint' },
+    ],
+  },
 ];
-let stopPreviews: (() => void) | null = null;
+const presetPreviews = previewGroup(() =>
+  [...document.querySelectorAll<HTMLButtonElement>('#presets .preset')].map((btn) => ({
+    canvas: btn.querySelector('canvas')!,
+    spec: { preset: btn.dataset.preset as PresetId },
+  })),
+);
+
+/** The chosen typing style, played on the user's text (or a sample) next to the style picker. */
+const styleCanvas = document.getElementById('style-preview') as HTMLCanvasElement;
+const styleSpec = (): PreviewSpec => {
+  const text = (document.getElementById('text') as HTMLTextAreaElement).value.trim();
+  return { mode: (document.getElementById('mode') as HTMLSelectElement).value as Mode, text: text || ui.previewSample };
+};
+const stylePreviews = previewGroup(() => [{ canvas: styleCanvas, spec: styleSpec() }]);
 
 function renderPresets() {
   const box = document.getElementById('presets');
   if (!box) return;
+  const card = ({ id, mode, title, hint }: (typeof PRESET_GROUPS)[number]['cards'][number]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset';
+    btn.dataset.preset = id;
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-hidden', 'true');
+    const b = document.createElement('b');
+    b.textContent = ui[title];
+    const small = document.createElement('small');
+    small.textContent = ui[hint];
+    btn.append(canvas, b, small);
+    btn.addEventListener('click', () => void makeReply('', mode, id));
+    return btn;
+  };
   box.replaceChildren(
-    ...PRESET_CARDS.map(({ id, title, hint }) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'preset';
-      btn.dataset.preset = id;
-      const canvas = document.createElement('canvas');
-      canvas.setAttribute('aria-hidden', 'true');
-      const b = document.createElement('b');
-      b.textContent = ui[title];
-      const small = document.createElement('small');
-      small.textContent = ui[hint];
-      btn.append(canvas, b, small);
-      btn.addEventListener('click', () => void makeReply('', 'drafts', id));
-      return btn;
+    ...PRESET_GROUPS.flatMap(({ title, cards }) => {
+      const h = document.createElement('h3');
+      h.className = 'preset-group';
+      h.textContent = ui[title];
+      const grid = document.createElement('div');
+      grid.className = 'preset-grid';
+      grid.append(...cards.map(card));
+      return [h, grid];
     }),
   );
-  // New canvases (e.g. after a language switch): restart the previews if they're on screen.
-  if (stopPreviews) startPresetPreviews();
-}
-
-/** Sped-up live previews, only while the Ready-made tab is open (they're the real renderer). */
-function startPresetPreviews() {
-  stopPreviews?.();
-  let stop: (() => void) | null = null;
-  let cancelled = false;
-  stopPreviews = () => {
-    cancelled = true;
-    stop?.();
-  };
-  const items = [...document.querySelectorAll<HTMLButtonElement>('#presets .preset')].map((btn) => ({
-    canvas: btn.querySelector('canvas')!,
-    preset: btn.dataset.preset as PresetId,
-  }));
-  void import('./preview')
-    .then((m) => {
-      if (!cancelled) stop = m.startPreviews(items, lang);
-    })
-    .catch(() => {}); // previews are a nice-to-have
-}
-function stopPresetPreviews() {
-  stopPreviews?.();
-  stopPreviews = null;
+  // New canvases / language: restart whatever previews are on screen.
+  presetPreviews.restart();
+  stylePreviews.restart();
 }
 applyLang(lang);
 
 // Not at startup: page first, heavy stuff later. Focusing the input is a strong hint a video is coming.
-if ('requestIdleCallback' in window) requestIdleCallback(prefetchVideo, { timeout: 4000 });
-else setTimeout(prefetchVideo, 2500);
+// The style preview starts then too (the Your text tab is open by default).
+const onIdle = () => {
+  prefetchVideo();
+  if (!document.getElementById('form')!.hidden) stylePreviews.start();
+};
+if ('requestIdleCallback' in window) requestIdleCallback(onIdle, { timeout: 4000 });
+else setTimeout(onIdle, 2500);
 renderVoiceRain(document.getElementById('voice-rain')!);
 
 trackErrors();
@@ -231,9 +284,16 @@ function updateLimit() {
   textEl.placeholder = mode === 'drafts' ? ui.draftsPlaceholder : ui.textPlaceholder;
 }
 textEl.addEventListener('input', updateLimit);
+// The style preview follows the text, a moment after typing stops.
+let previewTimer = 0;
+textEl.addEventListener('input', () => {
+  clearTimeout(previewTimer);
+  previewTimer = window.setTimeout(() => stylePreviews.update(styleCanvas, styleSpec()), 500);
+});
 textEl.addEventListener('focus', prefetchVideo, { once: true });
 modeEl.addEventListener('change', () => {
   track('mode_change', { mode: modeEl.value });
+  stylePreviews.update(styleCanvas, styleSpec());
   updateLimit();
 });
 updateLimit();
@@ -250,8 +310,13 @@ function selectTab(i: number) {
     tab.tabIndex = on ? 0 : -1;
     panel.hidden = !on;
   });
-  if (i === 1) startPresetPreviews();
-  else stopPresetPreviews();
+  if (i === 1) {
+    stylePreviews.stop();
+    presetPreviews.start();
+  } else {
+    presetPreviews.stop();
+    stylePreviews.start();
+  }
 }
 tabs.forEach(({ tab }, i) => {
   tab.addEventListener('click', () => {

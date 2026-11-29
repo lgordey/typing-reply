@@ -135,6 +135,12 @@ textarea { resize: vertical; }
 button { background: var(--accent); color: #fff; border: none; font-weight: 600; padding: 14px; cursor: pointer; }
 button:disabled { opacity: 0.5; cursor: default; }
 
+/* ——— Typing style picker with a live preview of the chosen style ——— */
+.style-row { display: grid; grid-template-columns: 1fr 132px; gap: 12px; align-items: center; }
+.style-row select { width: 100%; }
+.style-note { color: var(--muted); font-size: 0.8rem; }
+.style-preview { display: block; width: 132px; aspect-ratio: 1; border-radius: 14px; background: #3a2f27; }
+
 /* ——— Tabs: your own text | ready-made replies (segmented control) ——— */
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--bg); }
 .tabs button {
@@ -150,6 +156,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .presets { display: grid; gap: 12px; }
 .presets-lead { margin: 0; font-size: 0.95rem; color: var(--muted); line-height: 1.45; }
 .presets-lead b { color: var(--fg); font-weight: 600; font-size: 1.05rem; }
+.preset-groups { display: grid; gap: 8px; }
+.preset-group { margin: 6px 0 0; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .preset {
   display: grid;
