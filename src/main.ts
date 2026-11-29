@@ -5,6 +5,7 @@ import { chromeIntentUrl, isAndroid, isInAppBrowser } from './inapp';
 import { UnsupportedError } from './encode/errors';
 import { detectLang, isLang, UI_STRINGS, type Lang, type UiKey } from './i18n';
 import { canShareFile, shareOrDownload } from './share/share';
+import { canMakeVideo, platformOf } from './support';
 import { splitGraphemes } from './timeline/graphemes';
 import { MAX_CHARS, MAX_CHARS_ANY } from './timeline/limits';
 import type { Mode } from './timeline/types';
@@ -153,6 +154,26 @@ if (isInAppBrowser(navigator.userAgent)) {
     btn.hidden = false;
   }
 }
+
+/** “This browser can’t make videos” in words for this platform (banner and render error). */
+const platform = platformOf(navigator.userAgent, navigator.maxTouchPoints);
+const NO_VIDEO_KEY: UiKey = platform === 'android' ? 'noVideoAndroid' : platform === 'ios' ? 'noVideoIos' : 'noVideoDesktop';
+
+// No WebCodecs H.264 (Firefox on Android, old iOS…): say so before they type anything.
+// Replaces the in-app hint, which would say much the same.
+void canMakeVideo(720, 720).then((ok) => {
+  if (ok) return;
+  const text = document.getElementById('nocodec-text')!;
+  text.dataset.i18n = NO_VIDEO_KEY;
+  text.textContent = ui[NO_VIDEO_KEY];
+  if (platform === 'android') {
+    const btn = document.getElementById('nocodec-chrome') as HTMLAnchorElement;
+    btn.href = chromeIntentUrl(location.href);
+    btn.hidden = false;
+  }
+  document.getElementById('inapp')!.hidden = true;
+  document.getElementById('nocodec')!.hidden = false;
+});
 document.querySelector('.why')?.addEventListener('click', () => track('why_click'));
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -263,7 +284,7 @@ function renderSheet() {
   previewEl.hidden = !isReady;
   if (isRendering) setProgress(st.progress);
 
-  const note = isRendering ? ui.rendering : st.kind === 'error' && st.unsupported ? ui.unsupported : '';
+  const note = isRendering ? ui.rendering : st.kind === 'error' && st.unsupported ? ui[NO_VIDEO_KEY] : '';
   sheetNote.textContent = note;
   sheetNote.hidden = !note;
 

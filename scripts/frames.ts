@@ -3,13 +3,14 @@
  * without a browser. Same renderFrame as in the browser (which also proves it runs outside the DOM).
  *
  *   npm run frames -- "Hey, how are you?" en normal 0.5,2,4,end
+ *   npm run frames -- "" ru drafts 2,6,end 1 never      # a ready-made scenario (text is ignored)
  *   → out/frames/frame-<t>.png
  */
 import { GlobalFonts, createCanvas } from '@napi-rs/canvas';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { renderFrame } from '../src/render/renderFrame';
-import { generateTimeline, type Mode } from '../src/timeline';
+import { generateTimeline, isPresetId, type Mode } from '../src/timeline';
 import type { Lang } from '../src/i18n';
 
 const require = createRequire(import.meta.url);
@@ -17,9 +18,10 @@ for (const f of ['latin-400', 'latin-600', 'cyrillic-400', 'cyrillic-600']) {
   GlobalFonts.registerFromPath(require.resolve(`@fontsource/inter/files/inter-${f}-normal.woff2`), 'Inter');
 }
 
-const [text = 'Hey! Anyway, let’s meet tomorrow at 5', lang = 'en', mode = 'normal', times = '0.5,1.5,3,end', seed = '1'] =
+const [text = 'Hey! Anyway, let’s meet tomorrow at 5', lang = 'en', mode = 'normal', times = '0.5,1.5,3,end', seed = '1', preset] =
   process.argv.slice(2);
-const tl = generateTimeline({ text, lang: lang as Lang, mode: mode as Mode, seed: Number(seed) });
+if (preset !== undefined && !isPresetId(preset)) throw new Error(`Unknown preset “${preset}”`);
+const tl = generateTimeline({ text, lang: lang as Lang, mode: mode as Mode, seed: Number(seed), preset });
 console.log(`duration ${tl.duration.toFixed(2)}s, events ${tl.events.length}`);
 
 const size = 720;

@@ -52,7 +52,9 @@ export const UI_STRINGS = {
     close: 'Close',
     share: 'Send',
     failed: 'Could not make the video 😢',
-    unsupported: 'This browser can’t encode H.264 video. Please update iOS / Chrome.',
+    noVideoAndroid: 'This browser can’t make videos yet (no WebCodecs support). Open the page in Chrome.',
+    noVideoIos: 'This browser can’t make videos. Update iOS or open the page in Safari.',
+    noVideoDesktop: 'This browser can’t make videos. Open the page in Chrome, Edge or Safari.',
     aboutTitle: 'Why this exists',
     about1:
       'Voice messages are convenient for the person recording them. Not for the one receiving them: you can’t skim them, can’t read them in a meeting, on the subway without headphones or at 3 a.m. next to someone sleeping. So you listen to two minutes of “so, um, listen…” to get one sentence.',
@@ -116,7 +118,9 @@ export const UI_STRINGS = {
     close: 'Закрыть',
     share: 'Отправить',
     failed: 'Не получилось сделать видео 😢',
-    unsupported: 'Этот браузер не умеет кодировать видео H.264. Обнови iOS / Chrome.',
+    noVideoAndroid: 'Этот браузер пока не умеет делать видео (нет поддержки WebCodecs). Открой страницу в Chrome.',
+    noVideoIos: 'Этот браузер не умеет делать видео. Обнови iOS или открой страницу в Safari.',
+    noVideoDesktop: 'Этот браузер не умеет делать видео. Открой страницу в Chrome, Edge или Safari.',
     aboutTitle: 'Зачем это всё',
     about1:
       'Голосовые удобны тому, кто их записывает. Тому, кто получает, — нет: их не пробежать глазами, не прочитать на совещании, в метро без наушников или в три часа ночи рядом со спящими. Приходится слушать две минуты «ну короче, слушай…» ради одной фразы.',
@@ -180,7 +184,9 @@ export const UI_STRINGS = {
     close: 'Cerrar',
     share: 'Enviar',
     failed: 'No se pudo crear el video 😢',
-    unsupported: 'Este navegador no puede codificar video H.264. Actualiza iOS / Chrome.',
+    noVideoAndroid: 'Este navegador todavía no puede crear videos (no admite WebCodecs). Abre la página en Chrome.',
+    noVideoIos: 'Este navegador no puede crear videos. Actualiza iOS o abre la página en Safari.',
+    noVideoDesktop: 'Este navegador no puede crear videos. Abre la página en Chrome, Edge o Safari.',
     aboutTitle: 'Por qué existe esto',
     about1:
       'Los audios son cómodos para quien los graba. No para quien los recibe: no se pueden leer por encima, ni en una reunión, ni en el metro sin audífonos, ni a las tres de la mañana al lado de alguien dormido. Así que escuchas dos minutos de “bueno, o sea, mira…” para sacar una frase.',
@@ -249,8 +255,10 @@ export const UI_STRINGS = {
     close: 'Fermer',
     share: 'Envoyer',
     failed: 'Impossible de créer la vidéo 😢',
-    unsupported:
-      'Ce navigateur ne sait pas encoder de vidéo H.264. Mets à jour iOS / Chrome.',
+    noVideoAndroid:
+      'Ce navigateur ne sait pas encore créer de vidéos (pas de prise en charge de WebCodecs). Ouvre la page dans Chrome.',
+    noVideoIos: 'Ce navigateur ne sait pas créer de vidéos. Mets à jour iOS ou ouvre la page dans Safari.',
+    noVideoDesktop: 'Ce navigateur ne sait pas créer de vidéos. Ouvre la page dans Chrome, Edge ou Safari.',
     aboutTitle: 'Pourquoi ce site',
     about1:
       'Les vocaux, c’est pratique pour qui les enregistre. Pas pour qui les reçoit\u00A0: impossible de les parcourir en diagonale ou de les écouter en réunion, dans le métro sans écouteurs ou à 3\u00A0h du matin à côté de quelqu’un qui dort. Alors on écoute deux minutes de «\u202Fbon, euh, écoute…\u202F» pour une seule phrase.',
