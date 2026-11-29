@@ -14,6 +14,10 @@ and with second thoughts (angry drafts typed and wiped before the real reply).
 and *Never sent* (types, erases… and the video ends with nothing sent). The cards show live sped-up previews
 drawn by the same renderer as the video.
 
+<p align="center">
+  <img src="docs/demo.gif" width="360" alt="A 1:19 voice message in the chat; hands with long polished nails slowly type “Typing this slowly so you know how it feels 💅”, miss a key, fix it and send">
+</p>
+
 ## How it works
 
 Everything happens **in the browser, on the user’s device** — there is no backend that sees the text.
